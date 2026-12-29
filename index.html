@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calendrier Soninké</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#a84b1c">
+<style>
+:root{color-scheme:light;--bg:#faf6ee;--card:#fff;--ink:#2b2118;--mut:#7a6a58;--acc:#a84b1c;--on:#fff;--line:#eadfce;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#17120d;--card:#231c15;--ink:#f3eadc;--mut:#b5a48f;--acc:#e8894f;--on:#1b120a;--line:#3a2f23}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#17120d;--card:#231c15;--ink:#f3eadc;--mut:#b5a48f;--acc:#e8894f;--on:#1b120a;--line:#3a2f23}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1rem}
+header{display:flex;align-items:center;justify-content:space-between;gap:.5rem;text-align:center}
+h1{margin:0;font-size:1.8rem;color:var(--acc)}
+p{margin:0;color:var(--mut)}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:.6rem;min-height:2.6rem;cursor:pointer}
+header button{width:2.8rem;font-size:1.4rem}
+.g{display:grid;grid-template-columns:repeat(7,1fr);gap:.25rem;margin-top:.5rem}
+.g span{text-align:center;font-size:.75rem;color:var(--mut)}
+.g button{padding:0}
+.g .today{border:2px solid var(--acc)}
+.g .sel{background:var(--acc);color:var(--on)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:.8rem;padding:.8rem;margin-top:.8rem}
+.wide{width:100%;margin-top:.8rem}
+summary{cursor:pointer;font-weight:600}
+table{width:100%;border-collapse:collapse;margin-top:.5rem}
+td,th{text-align:left;padding:.3rem;border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main>
+<header><button id="prev" aria-label="Mois précédent">‹</button><div><h1 id="ms"></h1><p id="mf"></p></div><button id="next" aria-label="Mois suivant">›</button></header>
+<div class="g" id="grid"></div>
+<div class="box" aria-live="polite"><strong id="ds"></strong><p id="df"></p></div>
+<button class="wide" id="now">Aujourd’hui</button>
+<details class="box"><summary>Koota — les jours</summary><table id="tj"></table></details>
+<details class="box"><summary>Xason — les mois</summary><table id="tm"></table></details>
+<p style="text-align:center;margin-top:1rem"><a href="privacy.html" style="color:inherit">Politique de confidentialité</a></p>
+</main>
+<script>
+const M=["Sooma","Joona","Mari","Bireli","Birelo","Jawoye","Jawoyelli","Juxa","Wura","Kankuti","Nafabire","Dagabire"],
+F=["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"],
+J=["Tuumakoota","Gangonkoota","Wandekoota","Xañakoota","Hariinakoota","Tangikoota","Tunkakoota"],
+JF=["Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi","Dimanche"],
+$=id=>document.getElementById(id),wd=d=>(d.getDay()+6)%7;
+let sel=new Date();
+function draw(){
+  const y=sel.getFullYear(),m=sel.getMonth(),t=new Date().toDateString();
+  $("ms").textContent=M[m]+" "+y;$("mf").textContent=F[m]+" "+y;
+  const g=$("grid");g.innerHTML=JF.map((n,i)=>`<span title="${J[i]}">${n.slice(0,3)}</span>`).join("");
+  for(let i=wd(new Date(y,m,1));i>0;i--)g.append(document.createElement("i"));
+  for(let n=1,l=new Date(y,m+1,0).getDate();n<=l;n++){
+    const d=new Date(y,m,n),b=document.createElement("button");
+    b.textContent=n;b.setAttribute("aria-label",J[wd(d)]+" "+n+" "+M[m]);
+    if(d.toDateString()===t)b.classList.add("today");
+    if(n===sel.getDate())b.classList.add("sel");
+    b.onclick=()=>{sel=d;draw()};g.append(b);
+  }
+  $("ds").textContent=`${J[wd(sel)]} ${sel.getDate()} ${M[m]} ${y}`;
+  $("df").textContent=`${JF[wd(sel)]} ${sel.getDate()} ${F[m].toLowerCase()} ${y}`;
+}
+const move=k=>{sel=new Date(sel.getFullYear(),sel.getMonth()+k,1);draw()};
+$("prev").onclick=()=>move(-1);$("next").onclick=()=>move(1);$("now").onclick=()=>{sel=new Date();draw()};
+const table=(a,b)=>"<tr><th>Soninké</th><th>Français</th></tr>"+a.map((x,i)=>`<tr><td>${x}</td><td>${b[i]}</td></tr>`).join("");
+$("tj").innerHTML=table(J,JF);$("tm").innerHTML=table(M,F);
+draw();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
